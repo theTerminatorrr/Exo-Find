@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements-app.txt
 
 COPY app/ app/
 COPY src/ src/
+COPY configs/ configs/
 COPY models/model.keras models/threshold.json models/
 
 EXPOSE 8501

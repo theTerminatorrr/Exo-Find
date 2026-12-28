@@ -1,8 +1,5 @@
-numpy
-pandas
-scipy
-scikit-learn
-matplotlib
-tensorflow
-streamlit
-jupyter
+-r requirements-app.txt
+matplotlib==3.11.2
+pytest==8.4.2
+onnxruntime==1.32.0
+jupyter==1.1.1

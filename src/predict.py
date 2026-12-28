@@ -21,7 +21,7 @@ def load_threshold():
 
 
 def predict_proba(model, X_raw):
-    """Planet score for raw flux of shape (stars, time) or (time,)."""
+    """Model ranking score (not a probability) for raw flux of shape (stars, time) or (time,)."""
     X = np.atleast_2d(np.asarray(X_raw, dtype="float32"))
     return model.predict(prepare(preprocess(X)), verbose=0).ravel()
 
@@ -30,7 +30,7 @@ def main():
     df = pd.read_csv(sys.argv[1]).drop(columns="LABEL", errors="ignore")
     threshold = load_threshold()
     for i, p in enumerate(predict_proba(load_model(), df.to_numpy())):
-        label = "planet candidate" if p >= threshold else "no planet"
+        label = "high-priority model candidate" if p >= threshold else "not flagged by the model"
         print(f"star {i}: score {p:.3f} -> {label}")
 
 

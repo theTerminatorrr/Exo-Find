@@ -1,32 +1,14 @@
 import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/ort.wasm.min.mjs';
+import { preprocess } from './preprocess.js';
 ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/';
 
-const LENGTH = 3197, THRESHOLD = 0.8906369209289551;
-const median = a => {
-  const s = Float64Array.from(a).sort(), m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-
-// Same steps as src/preprocessing.py
-export function preprocess(x) {
-  const n = x.length;
-  const d = x.map((v, i) => {
-    const win = [];
-    for (let j = i - 50; j <= i + 50; j++) win.push(x[j < 0 ? -j - 1 : j >= n ? 2 * n - 1 - j : j]);
-    return v - median(win);
-  });
-  const med = median(d);
-  const mad = 1.4826 * median(d.map(v => Math.abs(v - med)));
-  const mean = d.reduce((a, v) => a + v, 0) / n;
-  const std = Math.sqrt(d.reduce((a, v) => a + (v - mean) ** 2, 0) / n);
-  const sigma = Math.max(mad, 0.1 * std) + 1e-8;
-  return d.map(v => (Math.min(v, med + 3 * sigma) - med) / sigma);
-}
+const config = await (await fetch('model_config.json')).json();
+const LENGTH = config.length, THRESHOLD = config.threshold;
 
 let session;
 async function score(flux) {
   session ??= await ort.InferenceSession.create('model.onnx');
-  const input = Float32Array.from(preprocess(flux), v => Math.max(v, -20) / 5);
+  const input = Float32Array.from(preprocess(flux, config), v => Math.max(v, config.lower_clip) / config.scale);
   const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, LENGTH, 1]) });
   return out[session.outputNames[0]].data[0];
 }
@@ -76,9 +58,9 @@ async function show() {
   try {
     const p = await score(s.flux);
     if (mine !== run) return;
-    const truth = s.label === null ? '' : ` Label in file: ${s.label === 2 ? 'planet' : 'no planet'}.`;
+    const truth = s.label === null ? '' : ` Label in file: ${s.label === 2 ? 'confirmed-planet host' : 'not labelled as a host'}.`;
     $('result').textContent = `Score ${p.toFixed(3)} (threshold ${THRESHOLD.toFixed(3)}): ` +
-      `${p >= THRESHOLD ? 'planet candidate' : 'not flagged'}.${truth} The score is not a probability.`;
+      `${p >= THRESHOLD ? 'high-priority model candidate' : 'not flagged by the model'}.${truth} The score is not a probability and does not confirm a planet.`;
   } catch (e) {
     $('result').textContent = 'Could not run the model: ' + e.message;
   }

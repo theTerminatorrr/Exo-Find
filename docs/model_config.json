@@ -1,0 +1,10 @@
+{
+  "length": 3197,
+  "threshold": 0.8906369209289551,
+  "lower_clip": -20.0,
+  "scale": 5.0,
+  "window": 101,
+  "upper_sigma": 3.0,
+  "mad_floor": 0.1,
+  "model_sha256": "64fecd035f23e6c4dc22d76400d53e8f4c3354083a946d927ea0c8d765bfde3d"
+}
