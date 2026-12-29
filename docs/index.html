@@ -850,6 +850,50 @@
     $('yearSelect').onchange = render;
     $('legend').onclick = e => { const i = e.target.closest('[data-m]'); if (!i) return; selected = selected === i.dataset.m ? null : i.dataset.m; render() };
   </script>
+
+    <!-- Planet details popup -->
+  <style>
+    #scatter .point { cursor: pointer; }
+    #popup { position: fixed; z-index: 20; width: 240px; background: #1c2c45; border: 1px solid var(--cyan);
+      border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); font-size: 12px; }
+    #popup[hidden] { display: none; }
+    #popup div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+    #popup span { color: var(--muted); }
+    #popup button { background: none; border: 0; font-size: 18px; line-height: 1; }
+  </style>
+  <div id="popup" role="dialog" aria-label="Planet details" hidden></div>
+  <script>
+    (() => {
+      const box = $('popup');
+      const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+      const num = (v, unit) => v == null ? 'Unknown' : `${v.toLocaleString('en', { maximumFractionDigits: 2 })} ${unit}`;
+      const close = () => box.hidden = true;
+
+      function open(p, x, y) {
+        const row = (...items) => { const d = document.createElement('div'); d.append(...items); return d; };
+        const btn = el('button', '×');
+        btn.setAttribute('aria-label', 'Close');
+        btn.onclick = close;
+        const rows = [['Discovery year', p.disc_year ?? 'Unknown'], ['Detection method', p.discoverymethod ?? 'Unknown'],
+          ['Planet type', type(p)], ['Orbit period', num(p.pl_orbper, 'days')],
+          ['Mass', num(p.pl_bmasse, '× Earth')], ['Radius', num(p.pl_rade, '× Earth')]];
+        box.replaceChildren(row(el('strong', p.pl_name), btn), ...rows.map(([k, v]) => row(el('span', k), el('b', v))));
+        box.hidden = false;
+        box.style.left = Math.max(8, Math.min(x + 12, innerWidth - box.offsetWidth - 8)) + 'px';
+        box.style.top = Math.max(8, Math.min(y + 12, innerHeight - box.offsetHeight - 8)) + 'px';
+      }
+
+      document.addEventListener('click', e => {
+        const dot = e.target.closest('#scatter .point');
+        if (dot) open(planets.find(p => p.pl_name === dot.textContent), e.clientX, e.clientY);
+        else if (!box.contains(e.target)) close();
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+      addEventListener('scroll', close);
+    })();
+  </script>
+
+  
   <script type="module" src="predict.js"></script>
 </body>
 
